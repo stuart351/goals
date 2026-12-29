@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>2110 Fitness - 2027 Goals</title>
+<style>
+  :root { --ink:#111; --mute:#6b6b6b; --line:#e2e2e2; --accent:#d9262c; --bg:#fafafa; --ok:#1a7f37; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; }
+  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--ink); font-size:17px; line-height:1.4; }
+  .wrap { max-width:460px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column; padding:14px 18px 28px; }
+  .top { display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--mute); }
+  .brand { font-weight:800; letter-spacing:.06em; color:var(--ink); }
+  .bar { height:4px; background:var(--line); border-radius:2px; margin:10px 0 14px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--accent); transition:width .25s; }
+  .q { position:sticky; top:0; z-index:2; background:var(--bg); padding:6px 0 10px; border-bottom:1px solid var(--line); }
+  .q h1 { font-size:24px; line-height:1.2; margin:0 0 8px; }
+  .q ul { margin:0; padding-left:20px; color:#2b2b2b; }
+  .q li { margin:2px 0; }
+  .hint { font-size:14px; color:var(--mute); margin-top:8px; }
+  .rec { margin-top:20px; display:flex; flex-direction:column; align-items:center; gap:10px; }
+  .mic { width:104px; height:104px; border-radius:50%; border:none; background:var(--accent); color:#fff; font-size:16px; font-weight:700; box-shadow:0 4px 14px rgba(217,38,44,.35); }
+  .mic.on { background:#111; box-shadow:0 0 0 8px rgba(217,38,44,.25); animation:pulse 1.2s infinite; }
+  .mic:disabled { opacity:.5; }
+  @keyframes pulse { 50% { box-shadow:0 0 0 14px rgba(217,38,44,.12); } }
+  .timer { font-variant-numeric:tabular-nums; font-size:15px; color:var(--mute); min-height:20px; }
+  .timer.warn { color:var(--accent); font-weight:600; }
+  audio { width:100%; height:40px; }
+  .stat { font-size:14px; min-height:20px; align-self:flex-start; color:var(--mute); }
+  .stat.ok { color:var(--ok); } .stat.err { color:var(--accent); }
+  .link { text-align:left; background:none; border:none; padding:0; font:inherit; color:var(--accent); font-weight:600; text-decoration:underline; }
+  details { margin-top:16px; }
+  summary { color:var(--mute); font-size:15px; padding:6px 0; }
+  textarea, input[type=text] { width:100%; border:1px solid var(--line); border-radius:10px; padding:12px; font:inherit; background:#fff; }
+  textarea { min-height:110px; margin-top:6px; }
+  .dict { margin-top:16px; }
+  .dict textarea { min-height:200px; font-size:18px; }
+  .dict .how { font-size:15px; color:#2b2b2b; background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .file { margin-top:12px; font-size:14px; color:var(--mute); }
+  .tap { margin-top:20px; }
+  .tap .lab { font-weight:700; }
+  .tap .sub { font-size:14px; color:var(--mute); }
+  .opts { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .opts button { flex:1 0 44px; min-height:46px; border-radius:10px; border:1px solid var(--line); background:#fff; font:inherit; font-weight:600; color:var(--ink); padding:4px 8px; }
+  .opts button.sel { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .ends { display:flex; justify-content:space-between; font-size:13px; color:var(--mute); margin-top:4px; }
+  .nav { margin-top:auto; padding-top:24px; display:flex; gap:10px; }
+  .nav button, .big { flex:1; min-height:52px; border-radius:12px; font-size:17px; font-weight:700; }
+  .back { background:#fff; border:1px solid var(--line); color:var(--ink); }
+  .next, .big { background:var(--ink); border:none; color:#fff; }
+  .big { width:100%; margin-top:22px; }
+  .big:disabled { opacity:.5; }
+  .intro h1 { font-size:30px; line-height:1.15; margin:26px 0 12px; }
+  .intro p { margin:0 0 12px; }
+  .small { font-size:13px; color:var(--mute); }
+  .skips { margin:10px 0 0; padding-left:20px; }
+  .skips li { margin:6px 0; }
+  .err { color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+/* On Apps Script the server fills BOOT. On a standalone host BOOT is null and API is the /exec address. */
+var API = 'https://script.google.com/macros/s/AKfycbxdwxG2PBTBc6pV8YmktIIMajY3B9kWOLytlH6ndzKq0ToIWVo-2WLG0QIGrIRv0uoc/exec';
+var BOOT = null;
+var Q = [];
+var MAX_SEC = 120;
+var S = { i: -1, key: '', name: '', ans: {}, submitted: false };
+function init(b) { BOOT = b; Q = b.questions; S.key = b.key; S.name = b.name; }
+var REC = { rec: null, stream: null, chunks: [], t0: 0, tick: null, qid: null };
+var queue = Promise.resolve(), pending = 0;
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function ans(qid) { return S.ans[qid] || (S.ans[qid] = { audio: 'none', url: '', text: '', textSaved: '', taps: {}, msg: '' }); }
+function call(fn, arg) {
+  if (API) {
+    return fetch(API, { method: 'POST', body: JSON.stringify({ fn: fn, arg: arg }), redirect: 'follow' })
+      .then(function (r) { if (!r.ok) throw new Error('Could not reach the server. Check your connection and try again.'); return r.json(); })
+      .then(function (j) { if (!j.ok) throw new Error(j.error || 'Something went wrong.'); return j.result; });
+  }
+  return new Promise(function (res, rej) {
+    google.script.run.withSuccessHandler(res).withFailureHandler(function (e) { rej(e && e.message ? e : new Error(String(e))); })[fn](arg);
+  });
+}
+function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+function rid() { var a = 'abcdefghijkmnpqrstuvwxyz23456789', s = ''; for (var i = 0; i < 20; i++) s += a[Math.floor(Math.random() * a.length)]; return 's-' + s; }
+function who() { return { key: S.key, name: S.name }; }
+var MIC_BLOCKED = false;
+function canRecord() {
+  if (MIC_BLOCKED) return false;
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)) return false;
+  try { var fp = document.featurePolicy || document.permissionsPolicy; if (fp && fp.allowsFeature && !fp.allowsFeature('microphone')) return false; } catch (e) {}
+  return true;
+}
+function fmt(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+
+/* ---------- screens ---------- */
+
+function render() {
+  window.scrollTo(0, 0);
+  if (S.i < 0) return renderIntro();
+  if (S.i >= Q.length) return renderEnd();
+  renderQ();
+}
+
+function renderIntro() {
+  var first = S.name ? S.name.split(' ')[0] : '';
+  var h = '<div class="top"><span class="brand">2110 FITNESS</span><span>2027 Goals</span></div>';
+  h += '<div class="intro"><h1>' + (first ? 'Hey ' + esc(first) + '.' : '2027 goals, out loud.') + '</h1>';
+  h += '<p>Same questions as the goal form, but you just talk. One question at a time, and it stays on the screen while you record.</p>';
+  h += '<p>It takes about 15 minutes. No wrong answers, and "I\'m not sure yet" is a totally fine answer.</p>';
+  h += '<p>You can re-record anything, skip anything, or type instead.</p>';
+  if (!BOOT.key) h += '<p><input type="text" id="name" placeholder="Your name" autocomplete="name" value="' + esc(store('vg_name') || '') + '"></p>';
+  h += '<div class="err" id="ierr"></div>';
+  h += '<button class="big" id="go">Let\'s go</button>';
+  h += '<p class="small" style="margin-top:16px">Your answers come straight to me and stay between us. This is a coaching tool, not medical advice.</p></div>';
+  $('app').innerHTML = h;
+  $('go').onclick = begin;
+}
+
+function begin() {
+  var btn = $('go'), err = $('ierr');
+  err.textContent = '';
+  if (!BOOT.key) {
+    var n = ($('name').value || '').trim();
+    if (n.length < 2) { err.textContent = 'Add your name first.'; return; }
+    S.name = n; store('vg_name', n);
+    S.key = store('vg_key') || rid(); store('vg_key', S.key);
+  }
+  btn.disabled = true; btn.textContent = 'One sec...';
+  call('start', who()).then(function (st) {
+    S.name = st.name || S.name; S.submitted = !!st.submitted;
+    for (var qid in st.answered) {
+      var a = ans(qid), b = st.answered[qid];
+      if (b.audio) a.audio = 'earlier';
+      if (b.text) { a.text = b.text; a.textSaved = b.text; }
+      a.taps = b.taps || {};
+    }
+    S.i = 0; render();
+  }).catch(function (e) { btn.disabled = false; btn.textContent = "Let's go"; err.textContent = e.message || 'Something went wrong. Try again.'; });
+}
+
+function renderQ() {
+  var q = Q[S.i], a = ans(q.id), h = '';
+  h += '<div class="top"><span class="brand">2110 FITNESS</span><span>Question ' + (S.i + 1) + ' of ' + Q.length + '</span></div>';
+  h += '<div class="bar"><i style="width:' + Math.round((S.i + 1) / Q.length * 100) + '%"></i></div>';
+  h += '<div class="q"><h1>' + esc(q.title) + '</h1>';
+  if (q.prompts && q.prompts.length) { h += '<ul>'; q.prompts.forEach(function (p) { h += '<li>' + esc(p) + '</li>'; }); h += '</ul>'; }
+  if (q.hint) h += '<div class="hint">' + esc(q.hint) + '</div>';
+  h += '</div>';
+  if (q.voice && canRecord()) {
+    h += '<div class="rec"><button class="mic" id="mic">Record</button><div class="timer" id="timer">Up to 2 minutes. Talk like you\'re telling me in person.</div>';
+    h += '<div id="take" style="width:100%"></div><div class="stat" id="stat"></div></div>';
+    h += '<details id="typed"' + (a.text ? ' open' : '') + '><summary>Rather type it?</summary>';
+    h += '<textarea id="txt" placeholder="Type your answer here">' + esc(a.text) + '</textarea>';
+    h += '<div class="file">Mic not working? Attach a voice memo instead:<br><input type="file" id="file" accept="audio/*,video/mp4"></div></details>';
+  } else if (q.voice) {
+    h += '<div class="dict"><div class="how">Tap the box, then tap the <b>microphone on your keyboard</b> and just talk. It types as you speak.</div>';
+    h += '<textarea id="txt" placeholder="Tap here, then tap the mic on your keyboard">' + esc(a.text) + '</textarea></div>';
+    h += '<details><summary>Or attach a voice memo</summary><div class="file"><input type="file" id="file" accept="audio/*,video/mp4"></div>';
+    h += '<div id="take" style="width:100%"></div><div class="stat" id="stat"></div></details>';
+  }
+  (q.taps || []).forEach(function (t) {
+    h += '<div class="tap">';
+    if (t.label) h += '<div class="lab">' + esc(t.label) + '</div>';
+    if (t.sub) h += '<div class="sub">' + esc(t.sub) + '</div>';
+    h += '<div class="opts" data-k="' + esc(t.k) + '">';
+    t.options.forEach(function (o) {
+      var short = t.compact ? o.split(' ')[0] : o;
+      h += '<button data-v="' + esc(o) + '"' + (a.taps[t.k] === o ? ' class="sel"' : '') + '>' + esc(short) + '</button>';
+    });
+    h += '</div>';
+    if (t.lo || t.hi) h += '<div class="ends"><span>' + esc(t.lo || '') + '</span><span>' + esc(t.hi || '') + '</span></div>';
+    else if (t.compact) h += '<div class="ends"><span>Most important</span><span>Least</span></div>';
+    h += '</div>';
+  });
+  h += '<div class="nav"><button class="back" id="back">Back</button><button class="next" id="next">' + (S.i === Q.length - 1 ? 'Review' : 'Next') + '</button></div>';
+  $('app').innerHTML = h;
+
+  if ($('mic')) $('mic').onclick = function () { REC.rec ? stopRec() : startRec(q.id); };
+  if ($('file')) $('file').onchange = function (e) { var f = e.target.files && e.target.files[0]; if (f) handleBlob(q.id, f, 0); };
+  if ($('txt')) $('txt').oninput = function () { a.text = this.value; };
+  var groups = document.querySelectorAll('.opts');
+  for (var g = 0; g < groups.length; g++) groups[g].onclick = function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    a.taps[this.getAttribute('data-k')] = b.getAttribute('data-v');
+    var sib = this.querySelectorAll('button'); for (var i = 0; i < sib.length; i++) sib[i].className = sib[i] === b ? 'sel' : '';
+    saveTaps(q.id);
+  };
+  $('back').onclick = function () { go(-1); };
+  $('next').onclick = function () { go(1); };
+  paintTake(q.id);
+}
+
+function go(d) {
+  if (REC.rec) stopRec();
+  var q = Q[S.i];
+  if (q && q.voice) saveText(q.id);
+  S.i = Math.max(-1, S.i + d);
+  if (S.i < 0) S.i = 0;
+  render();
+}
+
+function renderEnd() {
+  var skipped = [];
+  Q.forEach(function (q, i) {
+    var a = ans(q.id), has = a.audio !== 'none' || !!a.text;
+    var tapsDone = (q.taps || []).every(function (t) { return a.taps[t.k] != null; });
+    if ((q.voice && !has) || (q.taps && !tapsDone)) skipped.push(i);
+  });
+  var h = '<div class="top"><span class="brand">2110 FITNESS</span><span>Almost done</span></div><div class="bar"><i style="width:100%"></i></div>';
+  h += '<div class="intro"><h1>That\'s all of them.</h1>';
+  if (skipped.length) {
+    h += '<p>You skipped ' + skipped.length + '. Totally fine to leave them, or tap one to go back:</p><ul class="skips">';
+    skipped.forEach(function (i) { h += '<li><button class="link" data-i="' + i + '">' + esc(Q[i].title) + '</button></li>'; });
+    h += '</ul>';
+  } else {
+    h += '<p>Every question has an answer. Hit the button and it comes straight to me.</p>';
+  }
+  h += '<div class="err" id="ferr"></div><button class="big" id="fin">Send it to Stu</button>';
+  h += '<div class="nav"><button class="back" id="back">Back</button></div></div>';
+  $('app').innerHTML = h;
+  var links = document.querySelectorAll('.skips button');
+  for (var k = 0; k < links.length; k++) links[k].onclick = function () { S.i = Number(this.getAttribute('data-i')); render(); };
+  $('back').onclick = function () { S.i = Q.length - 1; render(); };
+  $('fin').onclick = finishUp;
+}
+
+function finishUp() {
+  var btn = $('fin'), err = $('ferr');
+  btn.disabled = true; btn.textContent = pending ? 'Finishing your uploads...' : 'Sending...';
+  err.textContent = '';
+  queue.then(function () {
+    var failed = Q.filter(function (q) { return ans(q.id).audio === 'error'; });
+    if (failed.length) throw new Error('One recording did not upload ("' + failed[0].title + '"). Go back to it and tap Try again.');
+    return call('finish', who());
+  }).then(function () {
+    call('processPending', who()).catch(function () {});
+    $('app').innerHTML = '<div class="top"><span class="brand">2110 FITNESS</span><span>Done</span></div><div class="intro"><h1>Got it. Thank you.</h1>' +
+      '<p>I\'ll go through everything and build your 2027 plan from it.</p><p>If you think of something later, open the same link and re-record that question.</p><p class="small">You can close this page.</p></div>';
+  }).catch(function (e) { btn.disabled = false; btn.textContent = 'Send it to Stu'; err.textContent = e.message || 'Could not send. Check your connection and try again.'; });
+}
+
+/* ---------- recording ---------- */
+
+function paintTake(qid) {
+  var q = Q[S.i]; if (!q || q.id !== qid || !$('take')) return;
+  var a = ans(qid), take = $('take'), stat = $('stat'), mic = $('mic');
+  take.innerHTML = a.url ? '<audio controls preload="metadata" src="' + a.url + '"></audio>' : '';
+  stat.className = 'stat';
+  if (a.audio === 'saving') stat.textContent = 'Saving...';
+  else if (a.audio === 'saved') { stat.className = 'stat ok'; stat.textContent = '\u2713 Saved'; }
+  else if (a.audio === 'earlier') { stat.className = 'stat ok'; stat.textContent = '\u2713 Saved earlier. Record again to replace it.'; }
+  else if (a.audio === 'error') { stat.className = 'stat err'; stat.innerHTML = esc(a.msg || 'That did not save.') + ' <button class="link" id="retry">Try again</button>'; if ($('retry')) $('retry').onclick = function () { if (a.last) upload(qid, a.last); }; }
+  else stat.textContent = a.msg || '';
+  if (mic && !REC.rec) mic.textContent = (a.audio === 'none') ? 'Record' : 'Re-record';
+}
+
+function startRec(qid) {
+  var a = ans(qid), mic = $('mic');
+  mic.disabled = true; a.msg = '';
+  navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(function (stream) {
+    var types = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus'], type = '';
+    for (var i = 0; i < types.length; i++) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(types[i])) { type = types[i]; break; }
+    var rec = type ? new MediaRecorder(stream, { mimeType: type }) : new MediaRecorder(stream);
+    REC.rec = rec; REC.stream = stream; REC.chunks = []; REC.t0 = Date.now(); REC.qid = qid;
+    rec.ondataavailable = function (e) { if (e.data && e.data.size) REC.chunks.push(e.data); };
+    rec.onstop = function () {
+      var secs = (Date.now() - REC.t0) / 1000, blob = new Blob(REC.chunks, { type: rec.mimeType || type || 'audio/mp4' });
+      stream.getTracks().forEach(function (t) { t.stop(); });
+      clearInterval(REC.tick); REC.rec = null; REC.stream = null;
+      var m = $('mic'); if (m) { m.className = 'mic'; m.disabled = false; }
+      var tm = $('timer'); if (tm) { tm.className = 'timer'; tm.textContent = fmt(secs) + ' recorded'; }
+      if (secs < 1 || !blob.size) { a.msg = 'That was too short. Tap Record and try again.'; paintTake(qid); return; }
+      handleBlob(qid, blob, secs);
+    };
+    rec.start();
+    mic.disabled = false; mic.className = 'mic on'; mic.textContent = 'Stop';
+    $('take').innerHTML = ''; $('stat').textContent = '';
+    REC.tick = setInterval(function () {
+      var s = (Date.now() - REC.t0) / 1000, tm = $('timer');
+      if (tm) { tm.textContent = fmt(s) + ' / ' + fmt(MAX_SEC) + (s > MAX_SEC - 20 ? '  \u00b7 wrap it up' : ''); tm.className = 'timer' + (s > MAX_SEC - 20 ? ' warn' : ''); }
+      if (s >= MAX_SEC) stopRec();
+    }, 250);
+  }).catch(function () {
+    MIC_BLOCKED = true;
+    if (Q[S.i] && Q[S.i].id === qid) renderQ();
+  });
+}
+
+function stopRec() { try { if (REC.rec && REC.rec.state !== 'inactive') REC.rec.stop(); } catch (e) {} }
+
+function handleBlob(qid, blob, secs) {
+  var a = ans(qid);
+  if (a.url) { try { URL.revokeObjectURL(a.url); } catch (e) {} }
+  a.url = URL.createObjectURL(blob); a.audio = 'saving'; a.msg = '';
+  paintTake(qid);
+  toWav(blob).then(function (w) { return w; }, function () { return null; }).then(function (w) {
+    var out = w ? w.blob : blob, mime = w ? 'audio/wav' : (blob.type || 'audio/mp4');
+    if (w && !secs) secs = w.seconds;
+    if (w && w.seconds > MAX_SEC * 2.5) throw new Error('That file is too long. Keep it under 5 minutes.');
+    return b64(out).then(function (data) { upload(qid, { qid: qid, kind: 'audio', b64: data, mime: mime, seconds: secs }); });
+  }).catch(function (e) { a.audio = 'error'; a.msg = e.message || 'Could not read that recording.'; paintTake(qid); });
+}
+
+function upload(qid, payload) {
+  var a = ans(qid); a.last = payload; a.audio = 'saving'; a.seq = (a.seq || 0) + 1; var seq = a.seq;
+  paintTake(qid); pending++;
+  queue = queue.then(function () {
+    payload.key = S.key; payload.name = S.name;
+    return call('saveAnswer', payload).then(function () {
+      if (a.seq === seq) { a.audio = 'saved'; a.last = null; }
+      call('processPending', who()).catch(function () {});
+    }).catch(function (e) {
+      if (a.seq === seq) { a.audio = 'error'; a.msg = 'That did not save. Check your connection.'; }
+    }).then(function () { pending--; paintTake(qid); });
+  });
+}
+
+function saveText(qid) {
+  var a = ans(qid), t = (a.text || '').trim();
+  if (!t || t === a.textSaved) return;
+  a.textSaved = t; pending++;
+  queue = queue.then(function () {
+    return call('saveAnswer', { key: S.key, name: S.name, qid: qid, kind: 'text', text: t })
+      .then(function () { call('processPending', who()).catch(function () {}); })
+      .catch(function () { a.textSaved = ''; })
+      .then(function () { pending--; });
+  });
+}
+
+var tapTimer = {};
+function saveTaps(qid) {
+  clearTimeout(tapTimer[qid]);
+  tapTimer[qid] = setTimeout(function () {
+    var a = ans(qid), taps = JSON.parse(JSON.stringify(a.taps)); pending++;
+    queue = queue.then(function () {
+      return call('saveAnswer', { key: S.key, name: S.name, qid: qid, kind: 'tap', taps: taps }).catch(function () {}).then(function () { pending--; });
+    });
+  }, 600);
+}
+
+/* ---------- audio helpers: everything is stored as 16 kHz mono WAV ---------- */
+
+function toWav(blob) {
+  var AC = window.AudioContext || window.webkitAudioContext, OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  if (!AC || !OAC) return Promise.reject(new Error('no audio context'));
+  return blob.arrayBuffer().then(function (buf) {
+    var ac = new AC();
+    return new Promise(function (res, rej) {
+      var p = ac.decodeAudioData(buf, res, rej); if (p && p.catch) p.catch(rej);
+    }).then(function (decoded) {
+      try { ac.close(); } catch (e) {}
+      var rate = 16000, off = new OAC(1, Math.max(1, Math.ceil(decoded.duration * rate)), rate);
+      var src = off.createBufferSource(); src.buffer = decoded; src.connect(off.destination); src.start(0);
+      return new Promise(function (res, rej) {
+        off.oncomplete = function (e) { res(e.renderedBuffer); };
+        var p = off.startRendering(); if (p && p.then) p.then(res, rej);
+      }).then(function (r) { return { blob: wavBlob(r.getChannelData(0), rate), seconds: decoded.duration }; });
+    });
+  });
+}
+
+function wavBlob(f32, rate) {
+  var n = f32.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  function w(o, s) { for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); }
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  w(36, 'data'); v.setUint32(40, n * 2, true);
+  for (var i = 0, o = 44; i < n; i++, o += 2) { var s = Math.max(-1, Math.min(1, f32[i])); v.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7FFF, true); }
+  return new Blob([buf], { type: 'audio/wav' });
+}
+
+function b64(blob) {
+  return new Promise(function (res, rej) {
+    var fr = new FileReader();
+    fr.onload = function () { res(String(fr.result).split(',')[1] || ''); };
+    fr.onerror = function () { rej(new Error('Could not read that recording.')); };
+    fr.readAsDataURL(blob);
+  });
+}
+
+function boot() {
+  if (BOOT) { init(BOOT); render(); return; }
+  $('app').innerHTML = '<div class="top"><span class="brand">2110 FITNESS</span><span>2027 Goals</span></div><div class="intro"><p style="margin-top:40px">Loading...</p></div>';
+  var c = '';
+  try { c = new URLSearchParams(location.search).get('c') || ''; } catch (e) {}
+  call('boot', { c: c }).then(function (b) { init(b); render(); }).catch(function (e) {
+    $('app').innerHTML = '<div class="intro"><h1>That didn\'t load.</h1><p>' + esc(e.message || '') + '</p><button class="big" id="again">Try again</button></div>';
+    $('again').onclick = boot;
+  });
+}
+boot();
+</script>
+</body>
+</html>
