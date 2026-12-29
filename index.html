@@ -5,60 +5,76 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#000000">
 <title>2110 Fitness - 2027 Goals</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-  :root { --ink:#111; --mute:#6b6b6b; --line:#e2e2e2; --accent:#d9262c; --bg:#fafafa; --ok:#1a7f37; }
+  /* 2110 brand look: black and white, Montserrat Black, square corners, stacked wordmark. Red is used only for "recording now" and errors. */
+  :root { --ink:#000; --mute:#6b6b6b; --soft:#d7d7d7; --grey:#aaaaaa; --live:#d9262c; --bg:#fff; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { margin:0; }
-  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--ink); font-size:17px; line-height:1.4; }
-  .wrap { max-width:460px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column; padding:14px 18px 28px; }
-  .top { display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--mute); }
-  .brand { font-weight:800; letter-spacing:.06em; color:var(--ink); }
-  .bar { height:4px; background:var(--line); border-radius:2px; margin:10px 0 14px; overflow:hidden; }
-  .bar i { display:block; height:100%; background:var(--accent); transition:width .25s; }
-  .q { position:sticky; top:0; z-index:2; background:var(--bg); padding:6px 0 10px; border-bottom:1px solid var(--line); }
-  .q h1 { font-size:24px; line-height:1.2; margin:0 0 8px; }
-  .q ul { margin:0; padding-left:20px; color:#2b2b2b; }
-  .q li { margin:2px 0; }
+  body { font-family:Montserrat,Arial,Helvetica,sans-serif; font-weight:500; background:var(--bg); color:var(--ink); font-size:16px; line-height:1.45; }
+  button, input, textarea { font-family:inherit; -webkit-appearance:none; appearance:none; border-radius:0; }
+  .wrap { max-width:460px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column; padding:0 18px 28px; }
+  .top { margin:0 -18px; padding:12px 18px; background:#000; color:#fff; display:flex; justify-content:space-between; align-items:center; }
+  .top > span:last-child { font-size:12px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }
+  .mark { display:inline-block; background:#fff; color:#000; padding:5px 8px 4px; line-height:.82; text-align:center; font-weight:900; }
+  .mark b { display:block; font-size:26px; font-weight:900; letter-spacing:-.02em; }
+  .mark i { display:block; font-style:normal; font-size:10px; letter-spacing:.02em; border-top:2px solid #000; padding-top:3px; margin-top:3px; }
+  .strip { margin:0 -18px; background:var(--grey); color:#000; font-weight:800; letter-spacing:.08em; font-size:10px; padding:7px 8px; white-space:nowrap; overflow:hidden; text-align:center; }
+  .strip s { text-decoration:none; font-size:7px; vertical-align:1px; margin:0 5px; }
+  .bar { height:6px; background:var(--soft); margin:14px 0 12px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:#000; transition:width .25s; }
+  .q { position:sticky; top:0; z-index:2; background:var(--bg); padding:6px 0 12px; border-bottom:2px solid #000; }
+  .q h1 { font-size:22px; font-weight:900; line-height:1.18; letter-spacing:-.01em; margin:0 0 8px; }
+  .q ul { margin:0; padding-left:20px; list-style:square; font-weight:600; }
+  .q li { margin:3px 0; }
   .hint { font-size:14px; color:var(--mute); margin-top:8px; }
-  .rec { margin-top:20px; display:flex; flex-direction:column; align-items:center; gap:10px; }
-  .mic { width:104px; height:104px; border-radius:50%; border:none; background:var(--accent); color:#fff; font-size:16px; font-weight:700; box-shadow:0 4px 14px rgba(217,38,44,.35); }
-  .mic.on { background:#111; box-shadow:0 0 0 8px rgba(217,38,44,.25); animation:pulse 1.2s infinite; }
+  .rec { margin-top:22px; display:flex; flex-direction:column; align-items:center; gap:10px; }
+  .mic { width:112px; height:112px; border-radius:50%; border:none; background:#000; color:#fff; font-size:14px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+  .mic.on { background:var(--live); box-shadow:0 0 0 8px rgba(217,38,44,.25); animation:pulse 1.2s infinite; }
   .mic:disabled { opacity:.5; }
   @keyframes pulse { 50% { box-shadow:0 0 0 14px rgba(217,38,44,.12); } }
-  .timer { font-variant-numeric:tabular-nums; font-size:15px; color:var(--mute); min-height:20px; }
-  .timer.warn { color:var(--accent); font-weight:600; }
+  .timer { font-variant-numeric:tabular-nums; font-size:14px; color:var(--mute); min-height:20px; text-align:center; }
+  .timer.warn { color:var(--live); font-weight:700; }
   audio { width:100%; height:40px; }
   .stat { font-size:14px; min-height:20px; align-self:flex-start; color:var(--mute); }
-  .stat.ok { color:var(--ok); } .stat.err { color:var(--accent); }
-  .link { text-align:left; background:none; border:none; padding:0; font:inherit; color:var(--accent); font-weight:600; text-decoration:underline; }
+  .stat.ok { color:#000; font-weight:800; } .stat.err { color:var(--live); font-weight:700; }
+  .link { text-align:left; background:none; border:none; padding:0; font:inherit; color:#000; font-weight:700; text-decoration:underline; }
   details { margin-top:16px; }
-  summary { color:var(--mute); font-size:15px; padding:6px 0; }
-  textarea, input[type=text] { width:100%; border:1px solid var(--line); border-radius:10px; padding:12px; font:inherit; background:#fff; }
+  summary { color:var(--mute); font-size:14px; font-weight:600; padding:6px 0; }
+  textarea, input[type=text] { width:100%; border:2px solid #000; padding:12px; font:inherit; background:#fff; color:#000; }
   textarea { min-height:110px; margin-top:6px; }
   .dict { margin-top:16px; }
-  .dict textarea { min-height:200px; font-size:18px; }
-  .dict .how { font-size:15px; color:#2b2b2b; background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .dict textarea { min-height:200px; font-size:17px; }
+  .dict .how { font-size:14px; background:#f2f2f2; border-left:4px solid #000; padding:10px 12px; }
   .file { margin-top:12px; font-size:14px; color:var(--mute); }
-  .tap { margin-top:20px; }
-  .tap .lab { font-weight:700; }
+  .tap { margin-top:22px; }
+  .tap .lab { font-weight:900; font-size:15px; letter-spacing:.03em; text-transform:uppercase; }
+  .tap .lab::before { content:'\25A0'; font-size:10px; margin-right:8px; vertical-align:2px; }
   .tap .sub { font-size:14px; color:var(--mute); }
-  .opts { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
-  .opts button { flex:1 0 44px; min-height:46px; border-radius:10px; border:1px solid var(--line); background:#fff; font:inherit; font-weight:600; color:var(--ink); padding:4px 8px; }
-  .opts button.sel { background:var(--ink); color:#fff; border-color:var(--ink); }
-  .ends { display:flex; justify-content:space-between; font-size:13px; color:var(--mute); margin-top:4px; }
-  .nav { margin-top:auto; padding-top:24px; display:flex; gap:10px; }
-  .nav button, .big { flex:1; min-height:52px; border-radius:12px; font-size:17px; font-weight:700; }
-  .back { background:#fff; border:1px solid var(--line); color:var(--ink); }
-  .next, .big { background:var(--ink); border:none; color:#fff; }
+  /* One row, always: as many equal columns as there are choices, joined like a ruler. */
+  .opts { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; border:2px solid #000; margin-top:8px; }
+  .opts button { min-width:0; min-height:56px; border:0; border-left:2px solid #000; background:#fff; color:#000; font-size:18px; font-weight:800; padding:0; }
+  .opts button:first-child { border-left:0; }
+  .opts.many button { font-size:15px; border-left-width:1px; }
+  .opts button.sel { background:#000; color:#fff; }
+  .ends { display:flex; justify-content:space-between; gap:12px; font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--mute); margin-top:6px; }
+  .ends span:last-child { text-align:right; }
+  .nav { margin-top:auto; padding-top:26px; display:flex; gap:10px; }
+  .nav button, .big { flex:1; min-height:54px; font-size:15px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+  .back { background:#fff; border:2px solid #000; color:#000; }
+  .next, .big { background:#000; border:2px solid #000; color:#fff; }
   .big { width:100%; margin-top:22px; }
   .big:disabled { opacity:.5; }
-  .intro h1 { font-size:30px; line-height:1.15; margin:26px 0 12px; }
+  .intro h1 { font-size:30px; font-weight:900; line-height:1.1; letter-spacing:-.01em; margin:26px 0 14px; }
   .intro p { margin:0 0 12px; }
-  .small { font-size:13px; color:var(--mute); }
-  .skips { margin:10px 0 0; padding-left:20px; }
-  .skips li { margin:6px 0; }
-  .err { color:var(--accent); }
+  .small { font-size:12px; color:var(--mute); }
+  .skips { margin:10px 0 0; padding-left:20px; list-style:square; }
+  .skips li { margin:8px 0; }
+  .err { color:var(--live); font-weight:600; }
 </style>
 </head>
 <body>
@@ -110,7 +126,7 @@ function render() {
 
 function renderIntro() {
   var first = S.name ? S.name.split(' ')[0] : '';
-  var h = '<div class="top"><span class="brand">2110 FITNESS</span><span>2027 Goals</span></div>';
+  var h = '<div class="top"><span class="mark"><b>2110</b><i>FITNESS</i></span><span>2027 Goals</span></div><div class="strip">SMART TRAINING<s>&#9632;</s>TANGIBLE RESULTS<s>&#9632;</s>NO FLUFF</div>';
   h += '<div class="intro"><h1>' + (first ? 'Hey ' + esc(first) + '.' : '2027 goals, out loud.') + '</h1>';
   h += '<p>Same questions as the goal form, but you just talk. One question at a time, and it stays on the screen while you record.</p>';
   h += '<p>It takes about 15 minutes. No wrong answers, and "I\'m not sure yet" is a totally fine answer.</p>';
@@ -147,7 +163,7 @@ function begin() {
 
 function renderQ() {
   var q = Q[S.i], a = ans(q.id), h = '';
-  h += '<div class="top"><span class="brand">2110 FITNESS</span><span>Question ' + (S.i + 1) + ' of ' + Q.length + '</span></div>';
+  h += '<div class="top"><span class="mark"><b>2110</b><i>FITNESS</i></span><span>Question ' + (S.i + 1) + ' of ' + Q.length + '</span></div>';
   h += '<div class="bar"><i style="width:' + Math.round((S.i + 1) / Q.length * 100) + '%"></i></div>';
   h += '<div class="q"><h1>' + esc(q.title) + '</h1>';
   if (q.prompts && q.prompts.length) { h += '<ul>'; q.prompts.forEach(function (p) { h += '<li>' + esc(p) + '</li>'; }); h += '</ul>'; }
@@ -169,14 +185,15 @@ function renderQ() {
     h += '<div class="tap">';
     if (t.label) h += '<div class="lab">' + esc(t.label) + '</div>';
     if (t.sub) h += '<div class="sub">' + esc(t.sub) + '</div>';
-    h += '<div class="opts" data-k="' + esc(t.k) + '">';
+    h += '<div class="opts' + (t.options.length > 7 ? ' many' : '') + '" data-k="' + esc(t.k) + '">';
     t.options.forEach(function (o) {
       var short = t.compact ? o.split(' ')[0] : o;
       h += '<button data-v="' + esc(o) + '"' + (a.taps[t.k] === o ? ' class="sel"' : '') + '>' + esc(short) + '</button>';
     });
     h += '</div>';
-    if (t.lo || t.hi) h += '<div class="ends"><span>' + esc(t.lo || '') + '</span><span>' + esc(t.hi || '') + '</span></div>';
-    else if (t.compact) h += '<div class="ends"><span>Most important</span><span>Least</span></div>';
+    var lastOpt = t.options[t.options.length - 1];
+    if (t.lo || t.hi) h += '<div class="ends"><span>' + esc(t.options[0] + ' = ' + (t.lo || '')) + '</span><span>' + esc(lastOpt + ' = ' + (t.hi || '')) + '</span></div>';
+    else if (t.compact) h += '<div class="ends"><span>1 = Most important</span><span>4 = Least</span></div>';
     h += '</div>';
   });
   h += '<div class="nav"><button class="back" id="back">Back</button><button class="next" id="next">' + (S.i === Q.length - 1 ? 'Review' : 'Next') + '</button></div>';
@@ -213,7 +230,7 @@ function renderEnd() {
     var tapsDone = (q.taps || []).every(function (t) { return a.taps[t.k] != null; });
     if ((q.voice && !has) || (q.taps && !tapsDone)) skipped.push(i);
   });
-  var h = '<div class="top"><span class="brand">2110 FITNESS</span><span>Almost done</span></div><div class="bar"><i style="width:100%"></i></div>';
+  var h = '<div class="top"><span class="mark"><b>2110</b><i>FITNESS</i></span><span>Almost done</span></div><div class="strip">SMART TRAINING<s>&#9632;</s>TANGIBLE RESULTS<s>&#9632;</s>NO FLUFF</div>';
   h += '<div class="intro"><h1>That\'s all of them.</h1>';
   if (skipped.length) {
     h += '<p>You skipped ' + skipped.length + '. Totally fine to leave them, or tap one to go back:</p><ul class="skips">';
@@ -241,7 +258,7 @@ function finishUp() {
     return call('finish', who());
   }).then(function () {
     call('processPending', who()).catch(function () {});
-    $('app').innerHTML = '<div class="top"><span class="brand">2110 FITNESS</span><span>Done</span></div><div class="intro"><h1>Got it. Thank you.</h1>' +
+    $('app').innerHTML = '<div class="top"><span class="mark"><b>2110</b><i>FITNESS</i></span><span>Done</span></div><div class="strip">SMART TRAINING<s>&#9632;</s>TANGIBLE RESULTS<s>&#9632;</s>NO FLUFF</div><div class="intro"><h1>Got it. Thank you.</h1>' +
       '<p>I\'ll go through everything and build your 2027 plan from it.</p><p>If you think of something later, open the same link and re-record that question.</p><p class="small">You can close this page.</p></div>';
   }).catch(function (e) { btn.disabled = false; btn.textContent = 'Send it to Stu'; err.textContent = e.message || 'Could not send. Check your connection and try again.'; });
 }
@@ -388,7 +405,7 @@ function b64(blob) {
 
 function boot() {
   if (BOOT) { init(BOOT); render(); return; }
-  $('app').innerHTML = '<div class="top"><span class="brand">2110 FITNESS</span><span>2027 Goals</span></div><div class="intro"><p style="margin-top:40px">Loading...</p></div>';
+  $('app').innerHTML = '<div class="top"><span class="mark"><b>2110</b><i>FITNESS</i></span><span>2027 Goals</span></div><div class="intro"><p style="margin-top:40px">Loading...</p></div>';
   var c = '';
   try { c = new URLSearchParams(location.search).get('c') || ''; } catch (e) {}
   call('boot', { c: c }).then(function (b) { init(b); render(); }).catch(function (e) {
